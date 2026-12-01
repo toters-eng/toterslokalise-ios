@@ -43,6 +43,12 @@ lookup never performs network access. Refresh validates scope, protocol, same
 origin, byte size, and SHA-256 before atomically replacing cache. Every failure
 keeps the last-known-good cache and bundled fallback available.
 
+When the project turns OTA off in Lingo Rider, the server answers HTTP 410 with
+code `ota_disabled`; `refresh()` then returns `.disabled`, removes the saved
+release for that locale, and lookups use the bundled text until OTA is turned on
+and a later refresh downloads a release. Custom `PersistentCacheAdapter`s can
+implement `remove(key:)`; the default writes an empty value instead.
+
 The SwiftUI demo source is in `Examples/SwiftUIExample`. It is a configuration-
 driven, read-only client with release status, supported-locale switching, search,
 namespace filtering, pull-to-refresh, large-list rendering, and RTL support.

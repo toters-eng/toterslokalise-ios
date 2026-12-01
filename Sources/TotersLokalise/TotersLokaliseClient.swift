@@ -90,6 +90,12 @@ public final class TotersLokaliseClient: @unchecked Sendable {
       if manifestResponse.status == 304 {
         return .unchanged(release: previous?.manifest.release)
       }
+      if isOTADisabled(manifestResponse) {
+        // Turned off on purpose: forget the saved release so the app shows its bundled text.
+        try? await configuration.cache.remove(key: cacheKey(locale))
+        clearState(ifLocaleIs: locale)
+        return .disabled
+      }
       try requireSuccess(manifestResponse, resource: "manifest")
       let manifest = try JSONDecoder().decode(OTAManifest.self, from: manifestResponse.body)
       try validate(manifest: manifest, locale: locale)
@@ -388,6 +394,11 @@ public final class TotersLokaliseClient: @unchecked Sendable {
     var headers = ["Authorization": "Bearer \(configuration.token)"]
     if let etag { headers["If-None-Match"] = etag }
     return headers
+  }
+
+  private func isOTADisabled(_ response: OTAHTTPResponse) -> Bool {
+    guard response.status == 410 else { return false }
+    return (try? JSONDecoder().decode(OTAErrorBody.self, from: response.body))?.code == otaDisabledCode
   }
 
   private func requireSuccess(_ response: OTAHTTPResponse, resource: String) throws {
